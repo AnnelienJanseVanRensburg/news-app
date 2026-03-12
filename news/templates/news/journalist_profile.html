@@ -1,0 +1,84 @@
+{% extends "news/base.html" %}
+{% block title %}{{ journalist.get_full_name|default:journalist.username }} | Daily News{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-3">
+    <div class="article-card">
+      <div class="article-card-body text-center">
+        {% if journalist.avatar %}
+        <img src="{{ journalist.avatar.url }}" alt="Avatar"
+             style="width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 1rem;display:block;border:2px solid var(--border);">
+        {% else %}
+        <div style="width:80px;height:80px;background:var(--bg-3);border-radius:50%;margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--text-muted);">
+          <i class="bi bi-person-fill"></i>
+        </div>
+        {% endif %}
+        <div style="font-weight:600;font-size:1.1rem;color:var(--text);">{{ journalist.get_full_name|default:journalist.username }}</div>
+        <div style="font-size:0.78rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;margin-top:0.25rem;">Journalist</div>
+        {% if journalist.bio %}
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.75rem;text-align:left;border-top:1px solid var(--border);padding-top:0.75rem;">{{ journalist.bio }}</div>
+        {% endif %}
+        {% if journalist.publisher %}
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.5rem;">{{ journalist.publisher.name }}</div>
+        {% endif %}
+        {% if request.user.is_authenticated and request.user != journalist %}
+          {% if subscribed %}
+          <form method="post" action="{% url 'unsubscribe_journalist' journalist.pk %}" class="mt-3">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-bell-slash me-1"></i>Unsubscribe</button>
+          </form>
+          {% else %}
+          <form method="post" action="{% url 'subscribe_journalist' journalist.pk %}" class="mt-3">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-bell me-1"></i>Subscribe</button>
+          </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-9">
+    <div class="page-header">
+      <h1 class="page-header-title">{{ journalist.get_full_name|default:journalist.username }}</h1>
+    </div>
+    <div class="row g-3">
+      {% for a in articles %}
+      <div class="col-md-6">
+        <div class="article-card">
+          {% if a.featured_image %}
+          <img src="{{ a.featured_image.url }}" alt="{{ a.title }}" class="article-card-img"/>
+          {% else %}
+          <div class="article-card-img-placeholder" style="aspect-ratio:16/7;"><i class="bi bi-newspaper"></i></div>
+          {% endif %}
+          <div class="article-card-body">
+            <div class="article-card-category">{{ a.category.name }}</div>
+            <div class="article-card-title"><a href="{% url 'article_detail' a.pk %}">{{ a.title }}</a></div>
+            <div class="article-card-meta">{{ a.created_at|date:"d M Y" }}</div>
+          </div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="col-12 text-center py-4">
+        <p style="color:var(--text-muted);">No published articles yet.</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% if articles.has_other_pages %}
+    <nav class="mt-4">
+      <ul class="pagination justify-content-center">
+        {% if articles.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ articles.previous_page_number }}">&laquo;</a></li>
+        {% endif %}
+        {% for n in articles.paginator.page_range %}
+        <li class="page-item {% if n == articles.number %}active{% endif %}"><a class="page-link" href="?page={{ n }}">{{ n }}</a></li>
+        {% endfor %}
+        {% if articles.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ articles.next_page_number }}">&raquo;</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

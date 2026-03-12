@@ -1,0 +1,150 @@
+{% extends "news/base.html" %}
+{% block title %}My Dashboard | Daily News{% endblock %}
+{% block nav_journalist %}active{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+  <h1 class="page-header-title">My Dashboard</h1>
+  <div class="d-flex gap-2">
+    <a href="{% url 'article_create' %}" class="btn-solid"><i class="bi bi-plus me-1"></i>New Article</a>
+    <a href="{% url 'newsletter_create' %}" class="btn-ghost"><i class="bi bi-plus me-1"></i>New Newsletter</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ article_counts.total|default:0 }}</div>
+      <div class="stat-card-label">Total Articles</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ article_counts.published|default:0 }}</div>
+      <div class="stat-card-label">Published</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ article_counts.pending|default:0 }}</div>
+      <div class="stat-card-label">Pending Review</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ article_counts.draft|default:0 }}</div>
+      <div class="stat-card-label">Drafts</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-head"><span class="section-head-label">My Articles</span></div>
+<div class="article-card mb-4 p-0">
+  <table class="dn-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Status</th>
+        <th>Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in my_articles %}
+      <tr>
+        <td>
+          <a href="{% url 'article_detail' a.pk %}" style="color:var(--text);">{{ a.title }}</a>
+          {% if a.rejection_note %}
+          <div style="font-size:0.75rem;color:var(--accent);margin-top:0.2rem;"><i class="bi bi-exclamation-circle me-1"></i>Changes requested — <a href="{% url 'article_detail' a.pk %}" style="color:var(--accent);">view feedback</a></div>
+          {% endif %}
+        </td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.category.name }}</td>
+        <td><span class="status-badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.created_at|date:"d M Y" }}</td>
+        <td>
+          <div class="d-flex gap-1 flex-wrap">
+            {% if a.status == "draft" %}
+            <a href="{% url 'article_edit' a.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Edit</a>
+            <form method="post" action="{% url 'article_submit' a.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Submit</button>
+            </form>
+            {% endif %}
+            <a href="{% url 'article_detail' a.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">View</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">No articles yet. <a href="{% url 'article_create' %}">Create your first one.</a></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if my_articles.has_other_pages %}
+<nav class="mt-3 mb-2">
+  <ul class="pagination justify-content-center">
+    {% if my_articles.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ my_articles.previous_page_number }}">&laquo;</a></li>
+    {% endif %}
+    {% for n in my_articles.paginator.page_range %}
+    <li class="page-item {% if n == my_articles.number %}active{% endif %}"><a class="page-link" href="?page={{ n }}">{{ n }}</a></li>
+    {% endfor %}
+    {% if my_articles.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ my_articles.next_page_number }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+<div class="section-head"><span class="section-head-label">My Newsletters</span></div>
+<div class="article-card p-0">
+  <table class="dn-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Status</th>
+        <th>Date</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n in my_newsletters %}
+      <tr>
+        <td>
+          <a href="{% url 'newsletter_detail' n.pk %}" style="color:var(--text);">{{ n.title }}</a>
+          {% if n.rejection_note %}
+          <div style="font-size:0.75rem;color:var(--accent);margin-top:0.2rem;"><i class="bi bi-exclamation-circle me-1"></i>Changes requested — <a href="{% url 'newsletter_detail' n.pk %}" style="color:var(--accent);">view feedback</a></div>
+          {% endif %}
+        </td>
+        <td><span class="status-badge status-{{ n.status }}">{{ n.get_status_display }}</span></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ n.created_at|date:"d M Y" }}</td>
+        <td>
+          {% if n.status == "draft" %}
+          <a href="{% url 'newsletter_edit' n.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Edit</a>
+          {% endif %}
+          <a href="{% url 'newsletter_detail' n.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">View</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:2rem;">No newsletters yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if my_newsletters.has_other_pages %}
+<nav class="mt-3">
+  <ul class="pagination justify-content-center">
+    {% if my_newsletters.has_previous %}
+    <li class="page-item"><a class="page-link" href="?newsletter_page={{ my_newsletters.previous_page_number }}">&laquo;</a></li>
+    {% endif %}
+    {% for n in my_newsletters.paginator.page_range %}
+    <li class="page-item {% if n == my_newsletters.number %}active{% endif %}"><a class="page-link" href="?newsletter_page={{ n }}">{{ n }}</a></li>
+    {% endfor %}
+    {% if my_newsletters.has_next %}
+    <li class="page-item"><a class="page-link" href="?newsletter_page={{ my_newsletters.next_page_number }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "news/base.html" %}
+{% block title %}Register | Daily News{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-6 col-lg-5">
+    <div class="article-card p-4">
+      <h2 style="font-family:var(--font-display);font-size:2rem;letter-spacing:0.05em;margin-bottom:1.5rem;color:var(--text);">Create Account</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            {% for e in field.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          {% endif %}
+          {% if field.help_text %}
+            <div class="form-text" style="color:var(--text-muted);font-size:0.78rem;">{{ field.help_text }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary w-100 mt-2">Create Account</button>
+      </form>
+      <hr style="border-color:var(--border);margin:1.5rem 0;"/>
+      <p style="font-size:0.85rem;color:var(--text-muted);text-align:center;">
+        Already have an account? <a href="{% url 'login' %}">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "news/base.html" %}
+{% block title %}{{ article.title }} | Daily News{% endblock %}
+{% block nav_articles %}active{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="mb-2">
+      <span class="article-card-category">{{ article.category.name }}</span>
+    </div>
+    <h1 style="font-family:var(--font-serif);font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.2;color:var(--text);">{{ article.title }}</h1>
+    <p style="font-family:var(--font-serif);font-style:italic;font-size:1.05rem;color:var(--text-muted);margin-top:0.5rem;">{{ article.excerpt }}</p>
+
+    <div class="d-flex align-items-center gap-3 flex-wrap my-3 py-3" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:0.82rem;color:var(--text-muted);">
+      <a href="{% url 'journalist_profile' article.author.pk %}" style="color:var(--text-muted);"><i class="bi bi-person me-1"></i>{{ article.author.get_full_name|default:article.author.username }}</a>
+      <span><i class="bi bi-clock me-1"></i>{{ article.created_at|date:"d M Y" }}</span>
+      {% if article.publisher %}
+      <span><i class="bi bi-building me-1"></i>{{ article.publisher.name }}</span>
+      {% endif %}
+      <span class="status-badge status-{{ article.status }}">{{ article.get_status_display }}</span>
+      <span style="margin-left:auto;display:flex;align-items:center;gap:0.75rem;">
+        <span><i class="bi bi-heart-fill" style="color:var(--accent);"></i> {{ like_count }}</span>
+        <span><i class="bi bi-chat"></i> {{ comments.count }}</span>
+      </span>
+    </div>
+
+    {% if article.featured_image %}
+    <img src="{{ article.featured_image.url }}" alt="{{ article.title }}" class="w-100 mb-4" style="max-height:480px;object-fit:cover;"/>
+    {% endif %}
+
+    <div style="font-size:1rem;line-height:1.8;color:var(--text);">
+      {{ article.content|linebreaks }}
+    </div>
+
+    {% if article.tags.all %}
+    <div class="mt-4 d-flex flex-wrap gap-2">
+      {% for tag in article.tags.all %}
+      <span class="tag-pill">{{ tag.name }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if article.status == "published" %}
+    <div class="d-flex gap-2 mt-4 flex-wrap">
+      {% if request.user.is_authenticated %}
+      <form method="post" action="{% url 'toggle_like' article.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if is_liked %}btn-primary{% else %}btn-outline-secondary{% endif %} btn-sm">
+          <i class="bi bi-heart{% if is_liked %}-fill{% endif %} me-1"></i>
+          {% if is_liked %}Liked{% else %}Like{% endif %} ({{ like_count }})
+        </button>
+      </form>
+      <form method="post" action="{% url 'toggle_bookmark' article.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if is_bookmarked %}btn-primary{% else %}btn-outline-secondary{% endif %} btn-sm">
+          <i class="bi bi-bookmark{% if is_bookmarked %}-fill{% endif %} me-1"></i>
+          {% if is_bookmarked %}Bookmarked{% else %}Bookmark{% endif %}
+        </button>
+      </form>
+      {% endif %}
+
+      {% if request.user == article.author and article.status == "draft" %}
+      <a href="{% url 'article_edit' article.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <form method="post" action="{% url 'article_submit' article.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send me-1"></i>Submit for Review</button>
+      </form>
+      {% endif %}
+      {% if request.user.is_authenticated and request.user.role == "EDITOR" and article.status == "pending" %}
+      <form method="post" action="{% url 'article_approve' article.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Approve & Publish</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if request.user == article.author or request.user.is_authenticated and request.user.role == "EDITOR" %}
+    <div class="d-flex gap-2 mt-3 flex-wrap">
+      <a href="{% url 'article_edit' article.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+      {% if article.status == "draft" and request.user == article.author %}
+      <form method="post" action="{% url 'article_submit' article.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send me-1"></i>Submit for Review</button>
+      </form>
+      {% endif %}
+      {% if article.status == "pending" and request.user.role == "EDITOR" %}
+      <form method="post" action="{% url 'article_approve' article.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Approve & Publish</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if article.status == "pending" and request.user.role == "EDITOR" %}
+    <div class="mt-3" id="reject">
+      <form method="post" action="{% url 'article_reject' article.pk %}">
+        {% csrf_token %}
+        <label class="form-label" for="rejection_note">Request Changes</label>
+        <textarea name="rejection_note" id="rejection_note" class="form-control mb-2" rows="3" placeholder="Explain what the journalist needs to change..."></textarea>
+        <button type="submit" class="btn btn-warning btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Request Changes</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if article.rejection_note and request.user == article.author %}
+    <div class="alert alert-warning border-0 border-start border-4 border-warning mt-3">
+      <strong>Changes Requested by Editor:</strong><br>{{ article.rejection_note }}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- Comments -->
+    <div class="mt-5">
+      <div class="section-head">
+        <span class="section-head-label">Comments</span>
+        <span style="font-size:0.8rem;color:var(--text-muted);">{{ comments.count }}</span>
+      </div>
+
+      {% if request.user.is_authenticated and article.status == "published" %}
+      <form method="post" action="{% url 'add_comment' article.pk %}" class="mb-4">
+        {% csrf_token %}
+        <div class="mb-2">
+          <textarea name="content" rows="3" class="form-control" placeholder="Write a comment…" style="resize:vertical;"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+      </form>
+      {% elif not request.user.is_authenticated %}
+      <p style="font-size:0.85rem;color:var(--text-muted);"><a href="{% url 'login' %}">Sign in</a> to leave a comment.</p>
+      {% endif %}
+
+      {% for comment in comments %}
+      <div class="mb-3 p-3" style="background:var(--bg-2);border-left:2px solid var(--border);">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span style="font-weight:600;font-size:0.85rem;color:var(--text);">{{ comment.user.get_full_name|default:comment.user.username }}</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">{{ comment.created_at|date:"d M Y, H:i" }}</span>
+        </div>
+        <p style="font-size:0.88rem;color:var(--text);margin:0;">{{ comment.content }}</p>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);font-size:0.88rem;">No comments yet. Be the first to comment.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if related_articles %}
+    <div class="section-head"><span class="section-head-label">Related</span></div>
+    {% for a in related_articles %}
+    <div class="article-card mb-3">
+      {% if a.featured_image %}
+      <img src="{{ a.featured_image.url }}" alt="{{ a.title }}" style="width:100%;height:120px;object-fit:cover;"/>
+      {% endif %}
+      <div class="article-card-body">
+        <div class="article-card-category">{{ a.category.name }}</div>
+        <div class="article-card-title" style="font-size:0.9rem;"><a href="{% url 'article_detail' a.pk %}">{{ a.title }}</a></div>
+        <div class="article-card-meta">{{ a.created_at|date:"d M Y" }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="section-head mt-4"><span class="section-head-label">Author</span></div>
+    <div class="article-card">
+      <div class="article-card-body">
+        <div style="font-weight:600;color:var(--text);">{{ article.author.get_full_name|default:article.author.username }}</div>
+        <div class="article-card-meta mt-1">Journalist</div>
+        <a href="{% url 'journalist_profile' article.author.pk %}" class="btn btn-outline-primary btn-sm mt-2">View Profile</a>
+        {% if request.user.is_authenticated and request.user != article.author %}
+        {% if is_subscribed_to_author %}
+        <form method="post" action="{% url 'unsubscribe_journalist' article.author.pk %}" class="mt-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-bell-slash me-1"></i>Unsubscribe</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'subscribe_journalist' article.author.pk %}" class="mt-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-bell me-1"></i>Subscribe</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

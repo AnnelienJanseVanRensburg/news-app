@@ -1,0 +1,83 @@
+{% extends "news/base.html" %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}New{% endif %} Newsletter | Daily News{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="page-header">
+      <h1 class="page-header-title">{% if form.instance.pk %}Edit Newsletter{% else %}New Newsletter{% endif %}</h1>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="article-card mb-3" style="height:auto;">
+        <div class="article-card-body">
+          <div style="font-weight:600;color:var(--text);margin-bottom:1rem;">Details</div>
+
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.title.id_for_label }}">Title</label>
+            {{ form.title }}
+            {% for e in form.title.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {% for e in form.description.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          </div>
+
+          <div class="mb-0">
+            <label class="form-label" for="{{ form.publisher.id_for_label }}">Publisher <span style="font-size:0.8rem;color:var(--text-muted);">(optional)</span></label>
+            {{ form.publisher }}
+            {% for e in form.publisher.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="article-card mb-4" style="height:auto;">
+        <div class="article-card-body">
+          <div style="font-weight:600;color:var(--text);margin-bottom:0.25rem;">Articles</div>
+          <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem;">
+            Select published articles to include in this newsletter edition.
+            {% if newsletter.publisher %}Showing all published articles from journalists under <strong>{{ newsletter.publisher.name }}</strong>.{% endif %}
+          </div>
+          {% if form.articles.field.queryset.exists %}
+          <div style="max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:2px;padding:0.75rem;">
+            {% for article in form.articles.field.queryset %}
+            <div class="form-check mb-2">
+              <input
+                class="form-check-input"
+                type="checkbox"
+                name="articles"
+                value="{{ article.pk }}"
+                id="article_{{ article.pk }}"
+                {% if article.pk in form.articles.value %}checked{% endif %}
+              >
+              <label class="form-check-label" for="article_{{ article.pk }}" style="font-size:0.88rem;color:var(--text);">
+                {{ article.title }}
+                <span style="font-size:0.75rem;color:var(--text-muted);margin-left:0.5rem;">{{ article.author.get_full_name|default:article.author.username }} · {{ article.published_at|date:"d M Y" }}</span>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+          {% for e in form.articles.errors %}<div class="text-danger mt-1" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          {% else %}
+          <div style="color:var(--text-muted);font-size:0.85rem;padding:1rem;border:1px solid var(--border);text-align:center;">
+            <i class="bi bi-newspaper" style="font-size:1.5rem;display:block;margin-bottom:0.5rem;"></i>
+            You have no published articles yet. Publish an article first before adding it to a newsletter.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="d-flex gap-2 mt-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save</button>
+        <a href="{% url 'journalist_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}

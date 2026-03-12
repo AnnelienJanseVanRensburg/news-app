@@ -1,0 +1,218 @@
+{% extends "news/base.html" %}
+{% block title %}My Profile | Daily News{% endblock %}
+{% block nav_profile %}active{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+  <!-- Sidebar -->
+  <div class="col-lg-3" style="align-self:start;">
+    <div class="article-card">
+      <div class="article-card-body text-center">
+        {% if request.user.avatar %}
+        <img src="{{ request.user.avatar.url }}" alt="Avatar"
+             style="width:80px;height:80px;border-radius:50%;object-fit:cover;margin:0 auto 1rem;display:block;border:2px solid var(--border);">
+        {% else %}
+        <div style="width:80px;height:80px;background:var(--bg-3);border-radius:50%;margin:0 auto 1rem;display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--text-muted);">
+          <i class="bi bi-person-fill"></i>
+        </div>
+        {% endif %}
+        <div style="font-weight:600;font-size:1.1rem;color:var(--text);">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div style="font-size:0.78rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;margin-top:0.25rem;">{{ request.user.get_role_display }}</div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.3rem;">{{ request.user.email }}</div>
+        {% if request.user.bio %}
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.75rem;text-align:left;border-top:1px solid var(--border);padding-top:0.75rem;">{{ request.user.bio }}</div>
+        {% endif %}
+        <a href="{% url 'edit_profile' %}" class="btn btn-outline-secondary btn-sm w-100 mt-3"><i class="bi bi-pencil me-1"></i>Edit Profile</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="article-card mt-3">
+      <div class="article-card-body">
+        <div style="font-weight:600;color:var(--text);margin-bottom:0.75rem;font-size:0.9rem;text-transform:uppercase;letter-spacing:0.05em;">Activity</div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-muted);font-size:0.85rem;"><i class="bi bi-bookmark me-2"></i>Bookmarks</span>
+          <span style="font-weight:600;color:var(--text);">{{ bookmark_count }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-muted);font-size:0.85rem;"><i class="bi bi-heart me-2"></i>Liked</span>
+          <span style="font-weight:600;color:var(--text);">{{ like_count }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-muted);font-size:0.85rem;"><i class="bi bi-person me-2"></i>Journalists</span>
+          <span style="font-weight:600;color:var(--text);">{{ journalist_count }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:0.4rem 0;">
+          <span style="color:var(--text-muted);font-size:0.85rem;"><i class="bi bi-envelope me-2"></i>Newsletters</span>
+          <span style="font-weight:600;color:var(--text);">{{ newsletter_count }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick links -->
+    <div class="article-card mt-3">
+      <div class="article-card-body">
+        <a href="{% url 'my_bookmarks' %}" class="btn btn-outline-secondary btn-sm w-100 mb-2"><i class="bi bi-bookmark me-1"></i>View All Bookmarks</a>
+        {% if request.user.role == "JOURNALIST" or request.user.role == "EDITOR" %}
+        <a href="{% url 'journalist_dashboard' %}" class="btn btn-outline-secondary btn-sm w-100 mb-2"><i class="bi bi-speedometer2 me-1"></i>My Dashboard</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="col-lg-9" style="align-self:start;">
+
+    <!-- Bookmarked Articles -->
+    <div class="section-head">
+      <span class="section-head-label">Bookmarked Articles</span>
+      <span style="font-size:0.8rem;color:var(--text-muted);">{{ bookmark_count }}</span>
+    </div>
+    {% if bookmarks %}
+    <div class="row g-3 mb-4">
+      {% for b in bookmarks|slice:":6" %}
+      <div class="col-md-6">
+        <div class="article-card">
+          {% if b.article.featured_image %}
+          <img src="{{ b.article.featured_image.url }}" alt="{{ b.article.title }}" class="article-card-img"/>
+          {% else %}
+          <div class="article-card-img-placeholder" style="aspect-ratio:16/7;"><i class="bi bi-newspaper"></i></div>
+          {% endif %}
+          <div class="article-card-body">
+            <div class="article-card-category">{{ b.article.category.name }}</div>
+            <div class="article-card-title"><a href="{% url 'article_detail' b.article.pk %}">{{ b.article.title }}</a></div>
+            <div class="article-card-meta">
+              <span>{{ b.article.author.get_full_name|default:b.article.author.username }}</span>
+              <span>Saved {{ b.created_at|date:"d M Y" }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if bookmark_count > 6 %}
+    <div class="text-center mb-4">
+      <a href="{% url 'my_bookmarks' %}" class="btn btn-outline-secondary btn-sm">View all {{ bookmark_count }} bookmarks</a>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="article-card mb-4" style="height:auto;">
+      <div class="article-card-body text-center py-4" style="color:var(--text-muted);">
+        <i class="bi bi-bookmark" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>
+        No bookmarks yet. Click the bookmark icon on any article to save it here.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Liked Articles -->
+    <div class="section-head">
+      <span class="section-head-label">Liked Articles</span>
+      <span style="font-size:0.8rem;color:var(--text-muted);">{{ like_count }}</span>
+    </div>
+    {% if likes %}
+    <div class="row g-3 mb-4">
+      {% for l in likes|slice:":6" %}
+      <div class="col-md-6">
+        <div class="article-card">
+          {% if l.article.featured_image %}
+          <img src="{{ l.article.featured_image.url }}" alt="{{ l.article.title }}" class="article-card-img"/>
+          {% else %}
+          <div class="article-card-img-placeholder" style="aspect-ratio:16/7;"><i class="bi bi-newspaper"></i></div>
+          {% endif %}
+          <div class="article-card-body">
+            <div class="article-card-category">{{ l.article.category.name }}</div>
+            <div class="article-card-title"><a href="{% url 'article_detail' l.article.pk %}">{{ l.article.title }}</a></div>
+            <div class="article-card-meta">
+              <span>{{ l.article.author.get_full_name|default:l.article.author.username }}</span>
+              <span>Liked {{ l.created_at|date:"d M Y" }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="article-card mb-4" style="height:auto;">
+      <div class="article-card-body text-center py-4" style="color:var(--text-muted);">
+        <i class="bi bi-heart" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>
+        No liked articles yet.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Subscribed Journalists -->
+    <div class="section-head">
+      <span class="section-head-label">Journalists You Follow</span>
+      <span style="font-size:0.8rem;color:var(--text-muted);">{{ journalist_count }}</span>
+    </div>
+    {% if subscribed_journalists %}
+    <div class="row g-3 mb-4">
+      {% for j in subscribed_journalists %}
+      <div class="col-md-6 col-lg-4">
+        <div class="article-card">
+          <div class="article-card-body text-center">
+            <div style="width:56px;height:56px;background:var(--bg-3);border-radius:50%;margin:0 auto 0.75rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--text-muted);">
+              <i class="bi bi-person-fill"></i>
+            </div>
+            <div style="font-weight:600;color:var(--text);font-size:0.9rem;">{{ j.get_full_name|default:j.username }}</div>
+            <div style="font-size:0.75rem;color:var(--accent);margin-top:0.2rem;">Journalist</div>
+            <div class="mt-2 d-flex gap-2 justify-content-center">
+              <a href="{% url 'journalist_profile' j.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.75rem;">View Profile</a>
+              <form method="post" action="{% url 'unsubscribe_journalist' j.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm" style="font-size:0.75rem;"><i class="bi bi-bell-slash"></i></button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="article-card mb-4" style="height:auto;">
+      <div class="article-card-body text-center py-4" style="color:var(--text-muted);">
+        <i class="bi bi-people" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>
+        Not following any journalists yet. Visit a journalist's profile to subscribe.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Subscribed Newsletters -->
+    <div class="section-head">
+      <span class="section-head-label">Newsletter Subscriptions</span>
+      <span style="font-size:0.8rem;color:var(--text-muted);">{{ newsletter_count }}</span>
+    </div>
+    {% if subscribed_newsletters %}
+    <div class="row g-3 mb-4">
+      {% for n in subscribed_newsletters %}
+      <div class="col-md-6">
+        <div class="article-card">
+          <div class="article-card-body">
+            <div class="article-card-category">Newsletter</div>
+            <div class="article-card-title"><a href="{% url 'newsletter_detail' n.pk %}">{{ n.title }}</a></div>
+            <div class="article-card-meta">
+              <span>{{ n.author.get_full_name|default:n.author.username }}</span>
+              <span>{{ n.articles.count }} article{{ n.articles.count|pluralize }}</span>
+            </div>
+            <form method="post" action="{% url 'unsubscribe_newsletter' n.pk %}" class="mt-2">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-secondary btn-sm" style="font-size:0.75rem;"><i class="bi bi-bell-slash me-1"></i>Unsubscribe</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="article-card mb-4" style="height:auto;">
+      <div class="article-card-body text-center py-4" style="color:var(--text-muted);">
+        <i class="bi bi-envelope" style="font-size:2rem;display:block;margin-bottom:0.5rem;"></i>
+        No newsletter subscriptions yet. Browse <a href="{% url 'newsletters' %}">newsletters</a> to subscribe.
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

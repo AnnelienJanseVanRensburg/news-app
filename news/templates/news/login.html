@@ -1,0 +1,35 @@
+{% extends "news/base.html" %}
+{% block title %}Sign In | Daily News{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-5 col-lg-4">
+    <div class="article-card p-4">
+      <h2 style="font-family:var(--font-display);font-size:2rem;letter-spacing:0.05em;margin-bottom:1.5rem;color:var(--text);">Sign In</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+            {% for e in field.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger p-2" style="font-size:0.85rem;">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <a href="{% url 'password_reset' %}" style="font-size:0.82rem;color:var(--text-muted);">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Sign In</button>
+      </form>
+      <hr style="border-color:var(--border);margin:1.5rem 0;"/>
+      <p style="font-size:0.85rem;color:var(--text-muted);text-align:center;">
+        No account? <a href="{% url 'register' %}">Register here</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

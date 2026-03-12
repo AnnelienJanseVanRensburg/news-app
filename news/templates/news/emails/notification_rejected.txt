@@ -1,0 +1,13 @@
+Hi {{ author_name }},
+
+Your {{ content_type }} has been reviewed and returned for changes.
+
+Title: {{ title }}
+
+Editor's note:
+{{ note }}
+
+Please update your {{ content_type }} and resubmit when ready:
+{{ url }}
+
+The Editorial Team

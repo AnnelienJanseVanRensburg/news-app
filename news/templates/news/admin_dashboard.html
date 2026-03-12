@@ -1,0 +1,443 @@
+{% extends "news/base.html" %}
+{% block title %}Site Admin | Daily News{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-header-title">Site Admin</h1>
+  <p style="color:var(--text-muted);margin:0;font-size:0.9rem;">Superuser dashboard — full platform control</p>
+</div>
+
+<!-- Section tabs -->
+<div class="category-tabs mb-4">
+  <nav class="nav">
+    <a class="nav-lnk {% if section == 'overview' %}active{% endif %}" href="?section=overview">Overview</a>
+    <a class="nav-lnk {% if section == 'users' %}active{% endif %}" href="?section=users">Users</a>
+    <a class="nav-lnk {% if section == 'publishers' %}active{% endif %}" href="?section=publishers">Publishers</a>
+    <a class="nav-lnk {% if section == 'content' %}active{% endif %}" href="?section=content">Content</a>
+  </nav>
+</div>
+
+<!-- ── OVERVIEW ── -->
+{% if section == 'overview' %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_users }}</div>
+      <div class="stat-card-label">Total Users</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_articles }}</div>
+      <div class="stat-card-label">Total Articles</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_publishers }}</div>
+      <div class="stat-card-label">Publishers</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_newsletters }}</div>
+      <div class="stat-card-label">Newsletters</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.published_articles }}</div>
+      <div class="stat-card-label">Published</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.pending_articles }}</div>
+      <div class="stat-card-label">Pending Review</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_comments }}</div>
+      <div class="stat-card-label">Comments</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_likes }}</div>
+      <div class="stat-card-label">Likes</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_readers }}</div>
+      <div class="stat-card-label">Readers</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_journalists }}</div>
+      <div class="stat-card-label">Journalists</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_editors }}</div>
+      <div class="stat-card-label">Editors</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ stats.total_bookmarks }}</div>
+      <div class="stat-card-label">Bookmarks</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="article-card">
+      <div class="article-card-body">
+        <div style="font-weight:600;color:var(--text);margin-bottom:0.75rem;">Quick Actions</div>
+        <a href="?section=users" class="btn btn-outline-secondary btn-sm w-100 mb-2"><i class="bi bi-people me-1"></i>Manage Users</a>
+        <a href="?section=publishers" class="btn btn-outline-secondary btn-sm w-100 mb-2"><i class="bi bi-building me-1"></i>Manage Publishers</a>
+        <a href="?section=content" class="btn btn-outline-secondary btn-sm w-100 mb-2"><i class="bi bi-file-text me-1"></i>View All Content</a>
+        <a href="/admin/" target="_blank" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-gear me-1"></i>Django Admin</a>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="article-card">
+      <div class="article-card-body">
+        <div style="font-weight:600;color:var(--text);margin-bottom:0.75rem;">Recent Articles</div>
+        {% for a in articles|slice:":5" %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0;border-bottom:1px solid var(--border);">
+          <div>
+            <a href="{% url 'article_detail' a.pk %}" style="color:var(--text);font-size:0.88rem;">{{ a.title|truncatechars:55 }}</a>
+            <div style="font-size:0.75rem;color:var(--text-muted);">{{ a.author.username }} · {{ a.category.name }}</div>
+          </div>
+          <span class="status-badge status-{{ a.status }}" style="font-size:0.7rem;">{{ a.get_status_display }}</span>
+        </div>
+        {% empty %}
+        <p style="color:var(--text-muted);font-size:0.85rem;">No articles yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+<!-- ── USERS ── -->
+{% if section == 'users' %}
+
+<div class="section-head"><span class="section-head-label">Create User</span></div>
+<div class="article-card mb-4">
+  <div class="article-card-body">
+    <form method="post" action="{% url 'admin_user_create' %}">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label" style="font-size:0.85rem;">Username</label>
+          {{ create_user_form.username }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" style="font-size:0.85rem;">Email</label>
+          {{ create_user_form.email }}
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" style="font-size:0.85rem;">Role</label>
+          {{ create_user_form.role }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" style="font-size:0.85rem;">Password</label>
+          {{ create_user_form.password1 }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" style="font-size:0.85rem;">Confirm Password</label>
+          {{ create_user_form.password2 }}
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Create User</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="section-head"><span class="section-head-label">All Users</span><span style="font-size:0.8rem;color:var(--text-muted);">{{ users.count }}</span></div>
+<div class="article-card p-0">
+  <table class="dn-table">
+    <thead>
+      <tr><th>Username</th><th>Email</th><th>Role</th><th>Joined</th><th>Active</th><th>Articles</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td style="font-weight:500;color:var(--text);">
+          {{ u.username }}
+          {% if u.is_superuser %}<span style="font-size:0.7rem;color:var(--accent);margin-left:0.3rem;">superuser</span>{% endif %}
+        </td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ u.email }}</td>
+        <td><span class="status-badge" style="background:var(--bg-3);color:var(--text);">{{ u.get_role_display }}</span></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ u.date_joined|date:"d M Y" }}</td>
+        <td style="font-size:0.82rem;">
+          {% if u.is_active %}<span style="color:#4caf50;">Active</span>{% else %}<span style="color:var(--accent);">Inactive</span>{% endif %}
+        </td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ u.article_count }}</td>
+        <td>
+          {% if not u.is_superuser %}
+          <div class="d-flex gap-1 flex-wrap">
+            <form method="post" action="{% url 'admin_user_role' u.pk %}" class="d-inline">
+              {% csrf_token %}
+              <select name="role" class="form-select form-select-sm d-inline-block" style="width:auto;font-size:0.75rem;" onchange="this.form.submit()">
+                {% for value, label in u.Role.choices %}
+                <option value="{{ value }}" {% if u.role == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+            <form method="post" action="{% url 'admin_user_toggle_active' u.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm {% if u.is_active %}btn-outline-warning{% else %}btn-outline-success{% endif %}" style="font-size:0.7rem;padding:0.15rem 0.5rem;">
+                {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </form>
+          </div>
+          {% else %}
+          <span style="color:var(--text-muted);font-size:0.78rem;">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem;">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endif %}
+
+<!-- ── PUBLISHERS ── -->
+{% if section == 'publishers' %}
+
+<div class="section-head"><span class="section-head-label">Publishers</span></div>
+<div class="article-card mb-4">
+  <div class="article-card-body">
+    <div style="font-weight:600;color:var(--text);margin-bottom:1rem;">Add New Publisher</div>
+    <form method="post" action="{% url 'admin_publisher_create' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Name</label>
+          {{ publisher_form.name }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Website</label>
+          {{ publisher_form.website }}
+        </div>
+        <div class="col-12">
+          <label class="form-label">Description</label>
+          {{ publisher_form.description }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Logo</label>
+          {{ publisher_form.logo }}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm mt-3"><i class="bi bi-plus me-1"></i>Create Publisher</button>
+    </form>
+  </div>
+</div>
+
+<div class="article-card p-0">
+  <table class="dn-table">
+    <thead>
+      <tr><th>Name</th><th>Website</th><th>Journalists</th><th>Editors</th><th>Articles</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for p in publishers %}
+      <tr>
+        <td style="font-weight:500;color:var(--text);">{{ p.name }}</td>
+        <td style="font-size:0.82rem;">
+          {% if p.website %}<a href="{{ p.website }}" target="_blank" style="color:var(--accent);">{{ p.website|truncatechars:30 }}</a>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}
+        </td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ p.journalist_count }}</td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ p.editor_count }}</td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ p.article_count }}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <button class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;" type="button" data-bs-toggle="collapse" data-bs-target="#members-{{ p.pk }}">Members</button>
+            <a href="{% url 'admin_publisher_edit' p.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Edit</a>
+            <form method="post" action="{% url 'admin_publisher_delete' p.pk %}" class="d-inline" onsubmit="return confirm('Delete {{ p.name }}? This cannot be undone.');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      <tr class="collapse" id="members-{{ p.pk }}">
+        <td colspan="6" style="background:var(--bg-2);padding:1rem 1.25rem;">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:0.5rem;">Current Journalists</div>
+              {% for j in p.journalists.all %}
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span style="font-size:0.82rem;color:var(--text);">{{ j.username }}</span>
+                <form method="post" action="{% url 'admin_publisher_members' p.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove">
+                  <input type="hidden" name="role" value="journalist">
+                  <input type="hidden" name="user_id" value="{{ j.pk }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm" style="font-size:0.65rem;padding:0.1rem 0.4rem;">Remove</button>
+                </form>
+              </div>
+              {% empty %}
+              <p style="font-size:0.8rem;color:var(--text-muted);">No journalists assigned.</p>
+              {% endfor %}
+              <form method="post" action="{% url 'admin_publisher_members' p.pk %}" class="mt-2 d-flex gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="role" value="journalist">
+                <select name="user_id" class="form-select form-select-sm" style="font-size:0.8rem;">
+                  {% for j in journalists %}<option value="{{ j.pk }}">{{ j.username }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm" style="font-size:0.75rem;white-space:nowrap;">Add</button>
+              </form>
+            </div>
+            <div class="col-md-6">
+              <div style="font-size:0.8rem;font-weight:600;color:var(--text);margin-bottom:0.5rem;">Current Editors</div>
+              {% for e in p.editors.all %}
+              <div class="d-flex align-items-center justify-content-between mb-1">
+                <span style="font-size:0.82rem;color:var(--text);">{{ e.username }}</span>
+                <form method="post" action="{% url 'admin_publisher_members' p.pk %}" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="remove">
+                  <input type="hidden" name="role" value="editor">
+                  <input type="hidden" name="user_id" value="{{ e.pk }}">
+                  <button type="submit" class="btn btn-outline-danger btn-sm" style="font-size:0.65rem;padding:0.1rem 0.4rem;">Remove</button>
+                </form>
+              </div>
+              {% empty %}
+              <p style="font-size:0.8rem;color:var(--text-muted);">No editors assigned.</p>
+              {% endfor %}
+              <form method="post" action="{% url 'admin_publisher_members' p.pk %}" class="mt-2 d-flex gap-2">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add">
+                <input type="hidden" name="role" value="editor">
+                <select name="user_id" class="form-select form-select-sm" style="font-size:0.8rem;">
+                  {% for e in editors %}<option value="{{ e.pk }}">{{ e.username }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm" style="font-size:0.75rem;white-space:nowrap;">Add</button>
+              </form>
+            </div>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No publishers yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endif %}
+
+<!-- ── CONTENT ── -->
+{% if section == 'content' %}
+
+<div class="section-head"><span class="section-head-label">All Articles</span><span style="font-size:0.8rem;color:var(--text-muted);">{{ articles.count }}</span></div>
+<div class="article-card mb-4 p-0">
+  <table class="dn-table">
+    <thead>
+      <tr><th>Title</th><th>Author</th><th>Category</th><th>Status</th><th>Updated</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for a in articles %}
+      <tr>
+        <td><a href="{% url 'article_detail' a.pk %}" style="color:var(--text);font-size:0.88rem;">{{ a.title|truncatechars:50 }}</a></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.author.username }}</td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.category.name }}</td>
+        <td><span class="status-badge status-{{ a.status }}" style="font-size:0.7rem;">{{ a.get_status_display }}</span></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.updated_at|date:"d M Y" }}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{% url 'article_edit' a.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Edit</a>
+            <a href="{% url 'article_detail' a.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">View</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2rem;">No articles yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if articles.has_other_pages %}
+<nav class="mt-3 mb-2">
+  <ul class="pagination justify-content-center">
+    {% if articles.has_previous %}
+    <li class="page-item"><a class="page-link" href="?section=content&article_page={{ articles.previous_page_number }}">&laquo;</a></li>
+    {% endif %}
+    {% for n in articles.paginator.page_range %}
+    <li class="page-item {% if n == articles.number %}active{% endif %}"><a class="page-link" href="?section=content&article_page={{ n }}">{{ n }}</a></li>
+    {% endfor %}
+    {% if articles.has_next %}
+    <li class="page-item"><a class="page-link" href="?section=content&article_page={{ articles.next_page_number }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+<div class="section-head"><span class="section-head-label">All Newsletters</span><span style="font-size:0.8rem;color:var(--text-muted);">{{ newsletters.count }}</span></div>
+<div class="article-card p-0">
+  <table class="dn-table">
+    <thead>
+      <tr><th>Title</th><th>Author</th><th>Status</th><th>Updated</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for n in newsletters %}
+      <tr>
+        <td><a href="{% url 'newsletter_detail' n.pk %}" style="color:var(--text);font-size:0.88rem;">{{ n.title|truncatechars:55 }}</a></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ n.author.username }}</td>
+        <td><span class="status-badge status-{{ n.status }}" style="font-size:0.7rem;">{{ n.get_status_display }}</span></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ n.updated_at|date:"d M Y" }}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{% url 'newsletter_edit' n.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Edit</a>
+            <a href="{% url 'newsletter_detail' n.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">View</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">No newsletters yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if newsletters.has_other_pages %}
+<nav class="mt-3">
+  <ul class="pagination justify-content-center">
+    {% if newsletters.has_previous %}
+    <li class="page-item"><a class="page-link" href="?section=content&newsletter_page={{ newsletters.previous_page_number }}">&laquo;</a></li>
+    {% endif %}
+    {% for n in newsletters.paginator.page_range %}
+    <li class="page-item {% if n == newsletters.number %}active{% endif %}"><a class="page-link" href="?section=content&newsletter_page={{ n }}">{{ n }}</a></li>
+    {% endfor %}
+    {% if newsletters.has_next %}
+    <li class="page-item"><a class="page-link" href="?section=content&newsletter_page={{ newsletters.next_page_number }}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% endif %}
+
+{% endblock %}

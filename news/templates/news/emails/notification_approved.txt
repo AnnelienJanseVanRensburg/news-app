@@ -1,0 +1,12 @@
+Hi {{ author_name }},
+
+Great news — your {{ content_type }} has been reviewed and published.
+
+Title: {{ title }}
+
+You can view it here:
+{{ url }}
+
+Thanks for your contribution.
+
+The Editorial Team

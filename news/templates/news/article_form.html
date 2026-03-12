@@ -1,0 +1,31 @@
+{% extends "news/base.html" %}
+{% block title %}{% if form.instance.pk %}Edit{% else %}New{% endif %} Article | Daily News{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="page-header">
+      <h1 class="page-header-title">{% if form.instance.pk %}Edit Article{% else %}New Article{% endif %}</h1>
+    </div>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+          {% for e in field.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+        {% endif %}
+        {% if field.help_text %}
+          <div class="form-text" style="color:var(--text-muted);font-size:0.78rem;">{{ field.help_text }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <div class="d-flex gap-2 mt-4">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save</button>
+        <a href="{% url 'articles' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

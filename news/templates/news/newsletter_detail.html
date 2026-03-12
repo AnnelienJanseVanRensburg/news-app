@@ -1,0 +1,131 @@
+{% extends "news/base.html" %}
+{% block title %}{{ newsletter.title }} | Daily News{% endblock %}
+{% block nav_newsletters %}active{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="mb-2"><span class="article-card-category">Newsletter</span></div>
+    <h1 style="font-family:var(--font-serif);font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.2;color:var(--text);">{{ newsletter.title }}</h1>
+
+    <div class="d-flex align-items-center gap-3 flex-wrap my-3 py-3" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:0.82rem;color:var(--text-muted);">
+      <span><i class="bi bi-person me-1"></i>{{ newsletter.author.get_full_name|default:newsletter.author.username }}</span>
+      <span><i class="bi bi-clock me-1"></i>{{ newsletter.created_at|date:"d M Y" }}</span>
+      <span class="status-badge status-{{ newsletter.status }}">{{ newsletter.get_status_display }}</span>
+      <span style="margin-left:auto;"><i class="bi bi-chat"></i> {{ comments.count }}</span>
+    </div>
+
+    <div style="font-size:1rem;line-height:1.8;color:var(--text);">{{ newsletter.content|linebreaks }}</div>
+
+    {% if newsletter.articles.all %}
+    <div class="section-head mt-4"><span class="section-head-label">Included Articles</span></div>
+    {% for a in newsletter.articles.all %}
+    <div class="article-card mb-2" style="height:auto;">
+      <div class="article-card-body py-2 px-3">
+        <div class="article-card-title" style="font-size:0.9rem;"><a href="{% url 'article_detail' a.pk %}">{{ a.title }}</a></div>
+        <div class="article-card-meta">{{ a.category.name }} &middot; {{ a.created_at|date:"d M Y" }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if request.user.is_authenticated %}
+    {% if request.user == newsletter.author or request.user.role == "EDITOR" %}
+    <div class="mt-4 d-flex gap-2 flex-wrap">
+      <a href="{% url 'newsletter_edit' newsletter.pk %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil me-1"></i>Edit</a>
+      {% if newsletter.status == "draft" and request.user == newsletter.author %}
+      <form method="post" action="{% url 'newsletter_submit' newsletter.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send me-1"></i>Submit for Review</button>
+      </form>
+      {% endif %}
+      {% if request.user.role == "EDITOR" and newsletter.status == "pending" %}
+      <form method="post" action="{% url 'newsletter_approve' newsletter.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg me-1"></i>Approve & Publish</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if newsletter.status == "pending" and request.user.role == "EDITOR" %}
+    <div class="mt-3" id="reject">
+      <form method="post" action="{% url 'newsletter_reject' newsletter.pk %}">
+        {% csrf_token %}
+        <label class="form-label" for="rejection_note">Request Changes</label>
+        <textarea name="rejection_note" id="rejection_note" class="form-control mb-2" rows="3" placeholder="Explain what the journalist needs to change..."></textarea>
+        <button type="submit" class="btn btn-warning btn-sm"><i class="bi bi-arrow-counterclockwise me-1"></i>Request Changes</button>
+      </form>
+    </div>
+    {% endif %}
+    {% if newsletter.rejection_note and request.user == newsletter.author %}
+    <div class="alert alert-warning border-0 border-start border-4 border-warning mt-3">
+      <strong>Changes Requested by Editor:</strong><br>{{ newsletter.rejection_note }}
+    </div>
+    {% endif %}
+    {% endif %}
+    {% endif %}
+
+    <!-- Comments -->
+    <div class="mt-5">
+      <div class="section-head">
+        <span class="section-head-label">Comments</span>
+        <span style="font-size:0.8rem;color:var(--text-muted);">{{ comments.count }}</span>
+      </div>
+
+      {% if request.user.is_authenticated and newsletter.status == "published" %}
+      <form method="post" action="{% url 'add_newsletter_comment' newsletter.pk %}" class="mb-4">
+        {% csrf_token %}
+        <div class="mb-2">
+          <textarea name="content" rows="3" class="form-control" placeholder="Write a comment…" style="resize:vertical;"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Post Comment</button>
+      </form>
+      {% elif not request.user.is_authenticated %}
+      <p style="font-size:0.85rem;color:var(--text-muted);"><a href="{% url 'login' %}">Sign in</a> to leave a comment.</p>
+      {% endif %}
+
+      {% for comment in comments %}
+      <div class="mb-3 p-3" style="background:var(--bg-2);border-left:2px solid var(--border);">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span style="font-weight:600;font-size:0.85rem;color:var(--text);">{{ comment.user.get_full_name|default:comment.user.username }}</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">{{ comment.created_at|date:"d M Y, H:i" }}</span>
+        </div>
+        <p style="font-size:0.88rem;color:var(--text);margin:0;">{{ comment.content }}</p>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-muted);font-size:0.88rem;">No comments yet. Be the first to comment.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if request.user.is_authenticated and newsletter.status == "published" %}
+    <div class="section-head"><span class="section-head-label">Subscribe</span></div>
+    <div class="article-card mb-4" style="height:auto;">
+      <div class="article-card-body">
+        {% if subscribed %}
+        <form method="post" action="{% url 'unsubscribe_newsletter' newsletter.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-secondary btn-sm w-100"><i class="bi bi-bell-slash me-1"></i>Unsubscribe</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'subscribe_newsletter' newsletter.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-bell me-1"></i>Subscribe to Newsletter</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if newsletter.articles.all %}
+    <div class="section-head"><span class="section-head-label">In This Issue</span></div>
+    {% for a in newsletter.articles.all %}
+    <div style="padding:0.6rem 0;border-bottom:1px solid var(--border);">
+      <div style="font-size:0.82rem;font-weight:600;"><a href="{% url 'article_detail' a.pk %}" style="color:var(--text);">{{ a.title }}</a></div>
+      <div style="font-size:0.72rem;color:var(--text-muted);">{{ a.category.name }}</div>
+    </div>
+    {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

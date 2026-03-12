@@ -1,0 +1,97 @@
+{% extends "news/base.html" %}
+{% block title %}Editor Desk | Daily News{% endblock %}
+{% block nav_editor %}active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-header-title">Editor Desk</h1>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ pending_articles.count|default:0 }}</div>
+      <div class="stat-card-label">Pending Articles</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ pending_newsletters.count|default:0 }}</div>
+      <div class="stat-card-label">Pending Newsletters</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ published_today|default:0 }}</div>
+      <div class="stat-card-label">Published Today</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card">
+      <div class="stat-card-number">{{ total_journalists|default:0 }}</div>
+      <div class="stat-card-label">Journalists</div>
+    </div>
+  </div>
+</div>
+
+<div class="section-head"><span class="section-head-label">Articles Pending Review</span></div>
+<div class="article-card mb-4 p-0">
+  <table class="dn-table">
+    <thead>
+      <tr><th>Title</th><th>Author</th><th>Category</th><th>Submitted</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for a in pending_articles %}
+      <tr>
+        <td><a href="{% url 'article_detail' a.pk %}" style="color:var(--text);">{{ a.title }}</a></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.author.get_full_name|default:a.author.username }}</td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.category.name }}</td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ a.updated_at|date:"d M Y" }}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{% url 'article_detail' a.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Review</a>
+            <form method="post" action="{% url 'article_approve' a.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Approve</button>
+            </form>
+            <a href="{% url 'article_detail' a.pk %}#reject" class="btn btn-warning btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Request Changes</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:2rem;">No articles pending review.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="section-head"><span class="section-head-label">Newsletters Pending Review</span></div>
+<div class="article-card p-0">
+  <table class="dn-table">
+    <thead>
+      <tr><th>Title</th><th>Author</th><th>Submitted</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for n in pending_newsletters %}
+      <tr>
+        <td><a href="{% url 'newsletter_detail' n.pk %}" style="color:var(--text);">{{ n.title }}</a></td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ n.author.get_full_name|default:n.author.username }}</td>
+        <td style="color:var(--text-muted);font-size:0.82rem;">{{ n.updated_at|date:"d M Y" }}</td>
+        <td>
+          <div class="d-flex gap-1">
+            <a href="{% url 'newsletter_detail' n.pk %}" class="btn btn-outline-secondary btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Review</a>
+            <form method="post" action="{% url 'newsletter_approve' n.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-success btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Approve</button>
+            </form>
+            <a href="{% url 'newsletter_detail' n.pk %}#reject" class="btn btn-warning btn-sm" style="font-size:0.7rem;padding:0.15rem 0.5rem;">Request Changes</a>
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:2rem;">No newsletters pending review.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
