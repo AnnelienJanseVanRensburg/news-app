@@ -26,7 +26,7 @@ Includes a RESTful API built with Django REST Framework.
 
 1. Open a terminal and clone the repository, then navigate into the project folder:
     ```
-    git clone <repository-url>
+    git clone https://github.com/AnnelienJanseVanRensburg/news-app.git
     cd News-App
     ```
 
@@ -177,57 +177,21 @@ News-App/
     news/
         migrations/
         models/
-            custom_user.py
-            publisher.py
-            category.py
-            tag.py
-            article.py
-            newsletter.py
-            approval_log.py
-            bookmark.py
-            like.py
-            comment.py
         api/
             permissions.py
             serializers/
-                category_serializer.py
-                tag_serializer.py
-                publisher_serializer.py
-                user_serializer.py
-                article_serializer.py
-                newsletter_serializer.py
-                bookmark_serializer.py
-                like_serializer.py
-                comment_serializer.py
             views/
-                auth_views.py
-                article_views.py
-                newsletter_views.py
-                other_views.py
             urls.py
         views/
-            auth_views.py
-            article_views.py
-            newsletter_views.py
-            other_views.py
         templates/news/
-            emails/
-                notification_approved.txt
-                notification_rejected.txt
         static/news/
         forms.py
         urls.py
         utils.py
         tests/
-            test_custom_user.py
-            test_publisher.py
-            test_category.py
-            test_tag.py
-            test_article.py
-            test_newsletter.py
-            test_approval_log.py
-            test_api.py
     requirements.txt
     manage.py
     .example.env
+    pyproject.toml
+    .gitignore
 ```
