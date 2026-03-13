@@ -36,6 +36,7 @@ from news.views.other_views import (
     admin_dashboard,
     admin_user_role,
     admin_user_toggle_active,
+    admin_user_delete,
     admin_user_create,
     admin_publisher_create,
     admin_publisher_edit,
@@ -44,6 +45,7 @@ from news.views.other_views import (
     journalist_dashboard,
     journalist_profile,
     editor_dashboard,
+    publisher_create,
     search,
     category_create,
     tag_create,
@@ -225,6 +227,11 @@ urlpatterns = [
         name="admin_user_toggle_active",
     ),
     path(
+        "admin-dashboard/users/<int:pk>/delete/",
+        admin_user_delete,
+        name="admin_user_delete",
+    ),
+    path(
         "admin-dashboard/users/create/",
         admin_user_create,
         name="admin_user_create",
@@ -255,6 +262,7 @@ urlpatterns = [
         name="journalist_dashboard",
     ),
     path("editor/", editor_dashboard, name="editor_dashboard"),
+    path("publishers/create/", publisher_create, name="publisher_create"),
     path("search/", search, name="search"),
     path(
         "categories/create/",

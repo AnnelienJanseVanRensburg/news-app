@@ -15,14 +15,15 @@ class RegisterForm(UserCreationForm):
     We add first_name, last_name, email, and role on top
     of the default username/password fields.
 
-    role choices are limited to READER and JOURNALIST —
-    editors are assigned by admins directly in the admin
-    panel, not via self-registration.
+    role choices include READER, JOURNALIST, and EDITOR —
+    all three roles can self-register via the public
+    registration form.
     """
 
     ROLE_CHOICES = [
         ("READER", "Reader"),
         ("JOURNALIST", "Journalist"),
+        ("EDITOR", "Editor"),
     ]
 
     first_name = forms.CharField(

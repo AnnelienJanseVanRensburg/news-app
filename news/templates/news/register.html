@@ -15,8 +15,14 @@
           {% if field.errors %}
             {% for e in field.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
           {% endif %}
-          {% if field.help_text %}
-            <div class="form-text" style="color:var(--text-muted);font-size:0.78rem;">{{ field.help_text }}</div>
+          {% if field.name == "role" %}
+          <div class="form-text" style="color:var(--text-muted);font-size:0.78rem;margin-top:0.35rem;">
+            <strong>Reader</strong> — browse, bookmark, and comment on articles.<br>
+            <strong>Journalist</strong> — write and submit articles and newsletters.<br>
+            <strong>Editor</strong> — review and publish content, manage publishers.
+          </div>
+          {% elif field.help_text %}
+          <div class="form-text" style="color:var(--text-muted);font-size:0.78rem;">{{ field.help_text }}</div>
           {% endif %}
         </div>
         {% endfor %}

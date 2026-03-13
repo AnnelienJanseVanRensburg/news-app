@@ -647,6 +647,45 @@ def admin_user_toggle_active(request, pk):
 
 
 @login_required
+def admin_user_delete(request, pk):
+    """
+    POST /admin-dashboard/users/<pk>/delete/
+
+    Permanently deletes a user account. Superuser only.
+    Superusers cannot delete their own account.
+    """
+    denied = _require_superuser(request)
+    if denied:
+        return denied
+
+    user = get_object_or_404(User, pk=pk)
+
+    if user == request.user:
+        messages.error(
+            request,
+            "You cannot delete your own account.",
+        )
+        return redirect("/admin-dashboard/?section=users")
+
+    if user.is_superuser:
+        messages.error(
+            request,
+            "Cannot delete another superuser account.",
+        )
+        return redirect("/admin-dashboard/?section=users")
+
+    if request.method == "POST":
+        username = user.username
+        user.delete()
+        messages.success(
+            request,
+            f'User "{username}" has been permanently deleted.',
+        )
+
+    return redirect("/admin-dashboard/?section=users")
+
+
+@login_required
 def admin_user_create(request):
     """
     POST /admin-dashboard/users/create/
@@ -824,6 +863,42 @@ def admin_publisher_members(request, pk):
             messages.error(request, "Invalid action.")
 
     return redirect("/admin-dashboard/?section=publishers")
+
+
+@login_required
+def publisher_create(request):
+    """
+    GET  /publishers/create/
+    POST /publishers/create/
+
+    Allows editors to create a new publisher entity from the
+    editor dashboard without needing the admin backpanel.
+    """
+    denied = _require_editor(request)
+    if denied:
+        return denied
+
+    if request.method == "POST":
+        form = PublisherForm(request.POST, request.FILES)
+        if form.is_valid():
+            publisher = form.save()
+            messages.success(
+                request,
+                f'Publisher "{publisher.name}" created successfully.',
+            )
+            return redirect("editor_dashboard")
+        else:
+            for field, errors in form.errors.items():
+                for error in errors:
+                    messages.error(request, f"{field}: {error}")
+            return redirect("editor_dashboard")
+
+    form = PublisherForm()
+    context = {
+        "form": form,
+        **_footer_context(),
+    }
+    return render(request, "news/publisher_form.html", context)
 
 
 def search(request):

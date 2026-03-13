@@ -1,0 +1,37 @@
+{% extends "news/base.html" %}
+{% block title %}Create Publisher | Daily News{% endblock %}
+{% block nav_editor %}active{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="page-header">
+      <h1 class="page-header-title">Create Publisher</h1>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-top:0.25rem;">
+        Create a new publisher that journalists and editors can publish under.
+      </p>
+    </div>
+    <div class="article-card p-4" style="height:auto;">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+          <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.25rem;">{{ field.help_text }}</div>
+          {% endif %}
+          {% if field.errors %}
+            {% for e in field.errors %}<div class="text-danger" style="font-size:0.8rem;">{{ e }}</div>{% endfor %}
+          {% endif %}
+        </div>
+        {% endfor %}
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-building me-1"></i>Create Publisher</button>
+          <a href="{% url 'editor_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
