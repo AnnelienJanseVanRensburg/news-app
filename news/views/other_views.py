@@ -882,6 +882,7 @@ def publisher_create(request):
         form = PublisherForm(request.POST, request.FILES)
         if form.is_valid():
             publisher = form.save()
+            publisher.editors.add(request.user)
             messages.success(
                 request,
                 f'Publisher "{publisher.name}" created successfully.',

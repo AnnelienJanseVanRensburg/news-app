@@ -1,14 +1,16 @@
 # Daily News — Django Capstone Project
 
-A full-stack news publishing platform built with Django and MariaDB. Users can register as readers or journalists. Journalists can write and submit articles and newsletters for editorial review. Editors approve content before it goes live. Readers can browse published content, bookmark articles, leave likes and comments, and subscribe to journalists and newsletters.
+A full-stack news publishing platform built with Django and MariaDB. Users can register as readers, journalists, or editors. Journalists write and submit articles and newsletters for editorial review. Editors approve content before it goes live and can create publisher entities from their dashboard. Readers can browse published content, bookmark articles, leave likes and comments, and subscribe to journalists and newsletters.
 Includes a RESTful API built with Django REST Framework.
 
 ## Features
 
-- User registration and login (reader or journalist roles)
+- User registration and login (reader, journalist, or editor roles)
 - Password reset via email with time-limited tokens (expires after 10 minutes)
 - Journalists can create, edit, and submit articles and newsletters
 - Editors can approve or reject submitted content from a dedicated dashboard
+- Editors can create publisher entities directly from the editor dashboard
+- All publishers are visible to all users when creating articles or newsletters
 - Email notifications sent to journalists on approval or rejection
 - Readers can bookmark, like, and comment on published articles and newsletters
 - Readers can subscribe to journalists and newsletters
@@ -16,6 +18,7 @@ Includes a RESTful API built with Django REST Framework.
 - Full-text search across articles by title, author, category, tag, and publisher
 - Role-based access control using Django groups and permissions
 - RESTful API built with Django REST Framework (token authentication)
+- Superuser site dashboard to manage all users, publishers, and content without the Django admin panel
 
 ## Requirements
 
@@ -85,7 +88,7 @@ Includes a RESTful API built with Django REST Framework.
     eight preset categories (Politics, Technology, Business, Sports,
     Entertainment, Science, Health, Weather).
 
-7. Create a superuser for the admin panel:
+7. Create a superuser account:
     ```
     python manage.py createsuperuser
     ```
@@ -103,8 +106,10 @@ Includes a RESTful API built with Django REST Framework.
   published articles and newsletters
 - Register as a **Journalist** to create and submit articles and newsletters
   for editorial review
-- Access the admin panel at `http://127.0.0.1:8000/admin/` to manage users,
-  assign users to publishers, and perform other administrative tasks
+- Register as an **Editor** to review and approve content, and create
+  publisher entities from the editor dashboard at `/editor/`
+- Log in as a **Superuser** to access the site admin dashboard at
+  `/admin-dashboard/` to manage all users, publishers, and content
 
 ## REST API
 
@@ -132,10 +137,9 @@ Include the token in the `Authorization` header for all authenticated requests:
 Authorization: Token <your-token>
 ```
 
-> **Note on the Editor role:** The Editor role cannot be selected at
-> registration. It must be assigned to a user by a superuser through the
-> Django admin panel at `/admin/`. Once assigned, the user can access the
-> editor dashboard at `/editor/` to approve or reject submitted content.
+> **Note on the Editor role:** Editors can self-register via the public
+> registration page. Once registered, they can access the editor dashboard
+> at `/editor/` to approve or reject submitted content and create publishers.
 
 ## Article & Newsletter Workflow
 

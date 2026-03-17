@@ -178,46 +178,14 @@ class ArticleForm(forms.ModelForm):
         self.fields["publisher"].required = False
         self.fields["publisher"].empty_label = "— No publisher —"
         self.fields["category"].empty_label = None
-        # Restrict publisher choices to publishers the user
-        # belongs to as a journalist or editor. Superusers see
-        # all publishers.
-        if user is not None and not user.is_superuser:
-            from news.models import Publisher
-            self.fields["publisher"].queryset = (
-                Publisher.objects.filter(
-                    journalists=user,
-                ) | Publisher.objects.filter(
-                    editors=user,
-                )
-            ).distinct()
-            self._user = user
+        self._user = user
 
     def clean_publisher(self):
         """
-        Ensures the submitted publisher is one the user is
-        actually a member of, guarding against POST tampering.
-        Superusers bypass this check.
+        Returns the selected publisher as-is. All publishers
+        are available to all users — no membership restriction.
         """
-        publisher = self.cleaned_data.get("publisher")
-        user = getattr(self, "_user", None)
-        if (
-            publisher is not None
-            and user is not None
-            and not user.is_superuser
-        ):
-            from news.models import Publisher
-            allowed = (
-                Publisher.objects.filter(
-                    journalists=user,
-                ) | Publisher.objects.filter(
-                    editors=user,
-                )
-            ).distinct()
-            if not allowed.filter(pk=publisher.pk).exists():
-                raise forms.ValidationError(
-                    "You are not a member of this publisher."
-                )
-        return publisher
+        return self.cleaned_data.get("publisher")
 
 
 class NewsletterForm(forms.ModelForm):
@@ -303,44 +271,16 @@ class NewsletterForm(forms.ModelForm):
                     )
                 )
 
-            # Restrict publisher choices to publishers the user
-            # belongs to as a journalist or editor.
-            if not user.is_superuser:
-                from news.models import Publisher
-                self.fields["publisher"].queryset = (
-                    Publisher.objects.filter(
-                        journalists=user,
-                    ) | Publisher.objects.filter(
-                        editors=user,
-                    )
-                ).distinct()
+            # All publishers are visible to all users — the
+            # approval workflow handles access control.
             self._user = user
 
     def clean_publisher(self):
         """
-        Guards against POST tampering — verifies the submitted
-        publisher is one the user is actually a member of.
+        Returns the selected publisher as-is. All publishers
+        are available to all users — no membership restriction.
         """
-        publisher = self.cleaned_data.get("publisher")
-        user = getattr(self, "_user", None)
-        if (
-            publisher is not None
-            and user is not None
-            and not user.is_superuser
-        ):
-            from news.models import Publisher
-            allowed = (
-                Publisher.objects.filter(
-                    journalists=user,
-                ) | Publisher.objects.filter(
-                    editors=user,
-                )
-            ).distinct()
-            if not allowed.filter(pk=publisher.pk).exists():
-                raise forms.ValidationError(
-                    "You are not a member of this publisher."
-                )
-        return publisher
+        return self.cleaned_data.get("publisher")
 
 
 class CategoryForm(forms.ModelForm):
