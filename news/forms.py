@@ -1,3 +1,18 @@
+"""
+news.forms
+==========
+
+Django form classes for the Daily News application.
+
+This module contains all forms used across the site, covering
+user registration, article and newsletter creation, profile
+editing, publisher management, and the admin user creation form.
+
+Each form that accepts a ``user`` keyword argument uses it to
+scope querysets and apply role-appropriate field configurations
+at instantiation time rather than in the view.
+"""
+
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import UserCreationForm
@@ -8,16 +23,27 @@ User = get_user_model()
 
 class RegisterForm(UserCreationForm):
     """
-    Registration form extending Django's built-in
-    UserCreationForm which already handles password
-    validation and the password1/password2 match check.
+    Public registration form for new user accounts.
 
-    We add first_name, last_name, email, and role on top
-    of the default username/password fields.
+    Extends Django's built-in ``UserCreationForm``, which already
+    handles password validation and the password1/password2 match
+    check. Adds ``first_name``, ``last_name``, ``email``, and
+    ``role`` fields on top.
 
-    role choices include READER, JOURNALIST, and EDITOR —
-    all three roles can self-register via the public
-    registration form.
+    Role choices include ``READER``, ``JOURNALIST``, and
+    ``EDITOR`` — all three roles can self-register via the public
+    registration page.
+
+    :param first_name: The user's first name (optional)
+    :type first_name: str, optional
+    :param last_name: The user's last name (optional)
+    :type last_name: str, optional
+    :param email: A unique email address used for password resets
+        and email notifications
+    :type email: str
+    :param role: The role the user is registering as. One of
+        ``READER``, ``JOURNALIST``, or ``EDITOR``
+    :type role: str
     """
 
     ROLE_CHOICES = [
