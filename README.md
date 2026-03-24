@@ -111,6 +111,53 @@ Includes a RESTful API built with Django REST Framework.
 - Log in as a **Superuser** to access the site admin dashboard at
   `/admin-dashboard/` to manage all users, publishers, and content
 
+## Running with Docker
+
+Make sure Docker Desktop is running before proceeding.
+
+1. Build the Docker image:
+```
+    docker-compose build
+```
+
+2. Run the container:
+```
+    docker-compose up
+```
+
+3. Visit `http://localhost:8000` in your browser.
+
+4. To stop the container:
+```
+    docker-compose down
+```
+
+> **Note:** The database (MariaDB) must still be running on your host
+> machine. In your `newsapp/.env` file, change `DB_HOST` from
+> `localhost` to `host.docker.internal` when running via Docker,
+> so the container can reach your host machine's database.
+
+## Sphinx Documentation
+
+The generated HTML documentation is available in `docs/build/html/`.
+Open `docs/build/html/index.html` in your browser to view it locally.
+
+To rebuild the docs after making changes:
+
+1. Navigate into the docs folder:
+```
+    cd docs
+```
+
+2. Run the build command (Windows):
+```
+    .\make.bat html
+```
+    Or on Mac/Linux:
+```
+    make html
+```
+
 ## REST API
 
 The API is available at `http://127.0.0.1:8000/api/` and uses token authentication.
