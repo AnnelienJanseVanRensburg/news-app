@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>news.utils &#8212; Daily News 1.0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../_static/alabaster.css?v=27fed22d" />
+    <script src="../../_static/documentation_options.js?v=f2a433a1"></script>
+    <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+   
+  <link rel="stylesheet" href="../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <h1>Source code for news.utils</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">news.utils</span>
+<span class="sd">==========</span>
+
+<span class="sd">Utility functions for the Daily News application.</span>
+
+<span class="sd">Contains email notification helpers used by both the template</span>
+<span class="sd">views (article_views, newsletter_views) and the API viewsets.</span>
+<span class="sd">Keeping email logic here means the views stay thin and the</span>
+<span class="sd">notification behaviour is easy to test in isolation.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.conf</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.core.mail</span><span class="w"> </span><span class="kn">import</span> <span class="n">send_mail</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.template.loader</span><span class="w"> </span><span class="kn">import</span> <span class="n">render_to_string</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.urls</span><span class="w"> </span><span class="kn">import</span> <span class="n">reverse</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_build_absolute_url</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Build an absolute URL from a relative path.</span>
+
+<span class="sd">    Uses ``SITE_URL`` from Django settings as the base, falling</span>
+<span class="sd">    back to ``http://localhost:8000`` when the setting is not</span>
+<span class="sd">    configured (e.g. during local development or tests).</span>
+
+<span class="sd">    :param path: A relative URL path, e.g. ``/articles/1/``</span>
+<span class="sd">    :type path: str</span>
+<span class="sd">    :returns: The full absolute URL with no trailing slash on the base</span>
+<span class="sd">    :rtype: str</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s2">&quot;SITE_URL&quot;</span><span class="p">,</span> <span class="s2">&quot;http://localhost:8000&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">base</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s2">&quot;/&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="n">path</span>
+
+
+<div class="viewcode-block" id="notify_approved">
+<a class="viewcode-back" href="../../index.html#news.utils.notify_approved">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">notify_approved</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">content_type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Send an approval email to the author of a published article</span>
+<span class="sd">    or newsletter.</span>
+
+<span class="sd">    The email is rendered from the template</span>
+<span class="sd">    ``news/emails/notification_approved.txt`` and includes the</span>
+<span class="sd">    content title and a direct link to the published item.</span>
+
+<span class="sd">    The email is only sent when the author has a non-empty email</span>
+<span class="sd">    address. Any SMTP failure is silenced so that a broken mail</span>
+<span class="sd">    configuration never prevents the approval action from</span>
+<span class="sd">    completing successfully.</span>
+
+<span class="sd">    :param obj: A published ``Article`` or ``Newsletter`` instance</span>
+<span class="sd">    :type obj: news.models.Article or news.models.Newsletter</span>
+<span class="sd">    :param content_type: Human-readable content type label,</span>
+<span class="sd">        either ``&quot;article&quot;`` or ``&quot;newsletter&quot;``</span>
+<span class="sd">    :type content_type: str</span>
+<span class="sd">    :returns: None</span>
+<span class="sd">    :rtype: None</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">author</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">author</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">author</span><span class="o">.</span><span class="n">email</span><span class="p">:</span>
+        <span class="k">return</span>
+
+    <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="s2">&quot;article&quot;</span><span class="p">:</span>
+        <span class="n">detail_url</span> <span class="o">=</span> <span class="n">_build_absolute_url</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;article_detail&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">obj</span><span class="o">.</span><span class="n">pk</span><span class="p">])</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">detail_url</span> <span class="o">=</span> <span class="n">_build_absolute_url</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsletter_detail&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">obj</span><span class="o">.</span><span class="n">pk</span><span class="p">])</span>
+        <span class="p">)</span>
+
+    <span class="n">body</span> <span class="o">=</span> <span class="n">render_to_string</span><span class="p">(</span>
+        <span class="s2">&quot;news/emails/notification_approved.txt&quot;</span><span class="p">,</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;author_name&quot;</span><span class="p">:</span> <span class="p">(</span>
+                <span class="n">author</span><span class="o">.</span><span class="n">get_full_name</span><span class="p">()</span> <span class="ow">or</span> <span class="n">author</span><span class="o">.</span><span class="n">username</span>
+            <span class="p">),</span>
+            <span class="s2">&quot;content_type&quot;</span><span class="p">:</span> <span class="n">content_type</span><span class="p">,</span>
+            <span class="s2">&quot;title&quot;</span><span class="p">:</span> <span class="n">obj</span><span class="o">.</span><span class="n">title</span><span class="p">,</span>
+            <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="n">detail_url</span><span class="p">,</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">send_mail</span><span class="p">(</span>
+            <span class="n">subject</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Your </span><span class="si">{</span><span class="n">content_type</span><span class="si">}</span><span class="s2"> has been published&quot;</span><span class="p">,</span>
+            <span class="n">message</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+            <span class="n">from_email</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">EMAIL_HOST_USER</span><span class="p">,</span>
+            <span class="n">recipient_list</span><span class="o">=</span><span class="p">[</span><span class="n">author</span><span class="o">.</span><span class="n">email</span><span class="p">],</span>
+            <span class="n">fail_silently</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">pass</span></div>
+
+
+
+<div class="viewcode-block" id="notify_rejected">
+<a class="viewcode-back" href="../../index.html#news.utils.notify_rejected">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">notify_rejected</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">content_type</span><span class="p">,</span> <span class="n">note</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">    Send a rejection email to the author of an article or</span>
+<span class="sd">    newsletter that has been sent back for changes.</span>
+
+<span class="sd">    The email is rendered from the template</span>
+<span class="sd">    ``news/emails/notification_rejected.txt`` and includes the</span>
+<span class="sd">    editor&#39;s feedback note alongside a link back to the content.</span>
+
+<span class="sd">    The email is only sent when the author has a non-empty email</span>
+<span class="sd">    address. Any SMTP failure is silenced so that a broken mail</span>
+<span class="sd">    configuration never prevents the rejection action from</span>
+<span class="sd">    completing successfully.</span>
+
+<span class="sd">    :param obj: An ``Article`` or ``Newsletter`` instance that has</span>
+<span class="sd">        been rejected and returned to draft status</span>
+<span class="sd">    :type obj: news.models.Article or news.models.Newsletter</span>
+<span class="sd">    :param content_type: Human-readable content type label,</span>
+<span class="sd">        either ``&quot;article&quot;`` or ``&quot;newsletter&quot;``</span>
+<span class="sd">    :type content_type: str</span>
+<span class="sd">    :param note: The editor&#39;s feedback or rejection reason.</span>
+<span class="sd">        Defaults to an empty string, displayed as</span>
+<span class="sd">        ``&quot;No note provided.&quot;`` in the email when empty</span>
+<span class="sd">    :type note: str, optional</span>
+<span class="sd">    :returns: None</span>
+<span class="sd">    :rtype: None</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">author</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="n">author</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">author</span><span class="o">.</span><span class="n">email</span><span class="p">:</span>
+        <span class="k">return</span>
+
+    <span class="k">if</span> <span class="n">content_type</span> <span class="o">==</span> <span class="s2">&quot;article&quot;</span><span class="p">:</span>
+        <span class="n">detail_url</span> <span class="o">=</span> <span class="n">_build_absolute_url</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;article_detail&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">obj</span><span class="o">.</span><span class="n">pk</span><span class="p">])</span>
+        <span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">detail_url</span> <span class="o">=</span> <span class="n">_build_absolute_url</span><span class="p">(</span>
+            <span class="n">reverse</span><span class="p">(</span><span class="s2">&quot;newsletter_detail&quot;</span><span class="p">,</span> <span class="n">args</span><span class="o">=</span><span class="p">[</span><span class="n">obj</span><span class="o">.</span><span class="n">pk</span><span class="p">])</span>
+        <span class="p">)</span>
+
+    <span class="n">body</span> <span class="o">=</span> <span class="n">render_to_string</span><span class="p">(</span>
+        <span class="s2">&quot;news/emails/notification_rejected.txt&quot;</span><span class="p">,</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;author_name&quot;</span><span class="p">:</span> <span class="p">(</span>
+                <span class="n">author</span><span class="o">.</span><span class="n">get_full_name</span><span class="p">()</span> <span class="ow">or</span> <span class="n">author</span><span class="o">.</span><span class="n">username</span>
+            <span class="p">),</span>
+            <span class="s2">&quot;content_type&quot;</span><span class="p">:</span> <span class="n">content_type</span><span class="p">,</span>
+            <span class="s2">&quot;title&quot;</span><span class="p">:</span> <span class="n">obj</span><span class="o">.</span><span class="n">title</span><span class="p">,</span>
+            <span class="s2">&quot;note&quot;</span><span class="p">:</span> <span class="n">note</span> <span class="ow">or</span> <span class="s2">&quot;No note provided.&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="n">detail_url</span><span class="p">,</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">send_mail</span><span class="p">(</span>
+            <span class="n">subject</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Changes requested on your </span><span class="si">{</span><span class="n">content_type</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+            <span class="n">message</span><span class="o">=</span><span class="n">body</span><span class="p">,</span>
+            <span class="n">from_email</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">EMAIL_HOST_USER</span><span class="p">,</span>
+            <span class="n">recipient_list</span><span class="o">=</span><span class="p">[</span><span class="n">author</span><span class="o">.</span><span class="n">email</span><span class="p">],</span>
+            <span class="n">fail_silently</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">pass</span></div>
+
+</pre></div>
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../../index.html">Daily News</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../../index.html">Documentation overview</a><ul>
+  <li><a href="../index.html">Module code</a><ul>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2025, Annelien Janse van Rensburg.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+    </div>
+
+    
+
+    
+  </body>
+</html>
