@@ -1,10 +1,13 @@
 """
-Utility functions for the news app.
+news.utils
+==========
 
-Currently contains email notification helpers used by both the
-template views (article_views, newsletter_views) and the API
-viewsets. Keeping email logic here means the views stay thin
-and the notification behaviour is easy to test in isolation.
+Utility functions for the Daily News application.
+
+Contains email notification helpers used by both the template
+views (article_views, newsletter_views) and the API viewsets.
+Keeping email logic here means the views stay thin and the
+notification behaviour is easy to test in isolation.
 """
 
 from django.conf import settings
@@ -15,9 +18,16 @@ from django.urls import reverse
 
 def _build_absolute_url(path):
     """
-    Builds an absolute URL from a path using SITE_URL from
-    settings, falling back to http://localhost:8000 for local
-    development when SITE_URL is not configured.
+    Build an absolute URL from a relative path.
+
+    Uses ``SITE_URL`` from Django settings as the base, falling
+    back to ``http://localhost:8000`` when the setting is not
+    configured (e.g. during local development or tests).
+
+    :param path: A relative URL path, e.g. ``/articles/1/``
+    :type path: str
+    :returns: The full absolute URL with no trailing slash on the base
+    :rtype: str
     """
     base = getattr(settings, "SITE_URL", "http://localhost:8000")
     return base.rstrip("/") + path
@@ -25,15 +35,25 @@ def _build_absolute_url(path):
 
 def notify_approved(obj, content_type):
     """
-    Sends an approval email to the journalist who authored
-    the given article or newsletter.
+    Send an approval email to the author of a published article
+    or newsletter.
 
-    obj          — an Article or Newsletter instance (published)
-    content_type — human-readable string: "article" or "newsletter"
+    The email is rendered from the template
+    ``news/emails/notification_approved.txt`` and includes the
+    content title and a direct link to the published item.
 
-    The email is sent only if the author has an email address.
-    Failures are silenced so a broken SMTP config never prevents
-    the approval action from completing.
+    The email is only sent when the author has a non-empty email
+    address. Any SMTP failure is silenced so that a broken mail
+    configuration never prevents the approval action from
+    completing successfully.
+
+    :param obj: A published ``Article`` or ``Newsletter`` instance
+    :type obj: news.models.Article or news.models.Newsletter
+    :param content_type: Human-readable content type label,
+        either ``"article"`` or ``"newsletter"``
+    :type content_type: str
+    :returns: None
+    :rtype: None
     """
     author = obj.author
     if not author.email:
@@ -74,16 +94,30 @@ def notify_approved(obj, content_type):
 
 def notify_rejected(obj, content_type, note=""):
     """
-    Sends a rejection email to the journalist who authored
-    the given article or newsletter, including the editor's note.
+    Send a rejection email to the author of an article or
+    newsletter that has been sent back for changes.
 
-    obj          — an Article or Newsletter instance (back to draft)
-    content_type — human-readable string: "article" or "newsletter"
-    note         — the editor's feedback string (may be empty)
+    The email is rendered from the template
+    ``news/emails/notification_rejected.txt`` and includes the
+    editor's feedback note alongside a link back to the content.
 
-    The email is sent only if the author has an email address.
-    Failures are silenced so a broken SMTP config never prevents
-    the rejection action from completing.
+    The email is only sent when the author has a non-empty email
+    address. Any SMTP failure is silenced so that a broken mail
+    configuration never prevents the rejection action from
+    completing successfully.
+
+    :param obj: An ``Article`` or ``Newsletter`` instance that has
+        been rejected and returned to draft status
+    :type obj: news.models.Article or news.models.Newsletter
+    :param content_type: Human-readable content type label,
+        either ``"article"`` or ``"newsletter"``
+    :type content_type: str
+    :param note: The editor's feedback or rejection reason.
+        Defaults to an empty string, displayed as
+        ``"No note provided."`` in the email when empty
+    :type note: str, optional
+    :returns: None
+    :rtype: None
     """
     author = obj.author
     if not author.email:
